@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>משחק זיכרון – חנוכה</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #243b6b 0, #050814 50%, #020308 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px 10px 40px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      margin-bottom: 20px;
+      font-size: 14px;
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    .panel {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+    }
+
+    .panel-section {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    label {
+      font-size: 14px;
+    }
+
+    select,
+    button {
+      font-family: inherit;
+    }
+
+    select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(3, 12, 40, 0.9);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    #reset-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      background: linear-gradient(135deg, #f7d046, #f7981c);
+      color: #1b1440;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    #reset-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .stat-label {
+      opacity: 0.8;
+    }
+
+    .stat-value {
+      font-weight: 600;
+    }
+
+    #board-wrapper {
+      margin-top: 6px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    /* לוח המשחק */
+    #board {
+      --cols: 4;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(70px, 1fr));
+      gap: 10px;
+      justify-content: center;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .card {
+      position: relative;
+      width: 78px;
+      height: 100px;
+      border-radius: 12px;
+      cursor: pointer;
+      perspective: 700px;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transition: transform 0.25s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backface-visibility: hidden;
+      font-size: 40px;
+    }
+
+    .card-back {
+      background: linear-gradient(145deg, #1f2a52, #111933);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      font-size: 26px;
+    }
+
+    .card-front {
+      background: radial-gradient(circle at top, #f7d046 0, #f7981c 40%, #c7661a 80%);
+      transform: rotateY(180deg);
+      border: 1px solid rgba(0, 0, 0, 0.3);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .card.matched .card-front {
+      box-shadow: 0 0 16px rgba(247, 208, 70, 0.9);
+    }
+
+    #victory-message {
+      margin-top: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f7d046;
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .best-score {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    @media (max-width: 480px) {
+      #board-wrapper {
+        padding: 12px;
+      }
+      .card {
+        width: 70px;
+        height: 90px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>משחק זיכרון – חנוכה</h1>
+  <div class="subtitle">מצא את כל זוגות חנוכה בזמן הקצר ביותר ✨🕎</div>
+
+  <div class="panel">
+    <div class="panel-section">
+      <label for="difficulty">רמת קושי:</label>
+      <select id="difficulty">
+        <option value="easy">קל (3×4)</option>
+        <option value="medium" selected>בינוני (4×4)</option>
+        <option value="hard">קשה (4×5)</option>
+      </select>
+    </div>
+
+    <div class="panel-section">
+      <span class="stat-label">מהלכים:</span>
+      <span class="stat-value" id="moves">0</span>
+    </div>
+
+    <div class="panel-section">
+      <span class="stat-label">זמן:</span>
+      <span class="stat-value" id="time">0</span>
+      <span class="stat-label">שניות</span>
+    </div>
+
+    <div class="panel-section">
+      <button id="reset-btn">משחק חדש</button>
+    </div>
+
+    <div class="panel-section best-score">
+      <span class="badge">
+        שיא לרמה נוכחית:
+        <span id="best-score-text" style="margin-inline-start:4px;">—</span>
+      </span>
+    </div>
+  </div>
+
+  <div id="board-wrapper">
+    <!-- כאן מופיע לוח המשחק -->
+    <div id="board"></div>
+  </div>
+
+  <div id="victory-message"></div>
+
+  <script>
+    // אייקונים של חנוכה
+    const hanukkahIcons = [
+      "🕎",
+      "🕯️",
+      "🕯️",
+      "🍩",
+      "🥔",
+      "🎁",
+      "✡️",
+      "🪔",
+      "🍬",
+      "🕺",
+      "✨"
+    ];
+
+    // רמות קושי
+    const difficulties = {
+      easy:   { pairs: 6,  cols: 4 },
+      medium: { pairs: 8,  cols: 4 },
+      hard:   { pairs: 10, cols: 5 }
+    };
+
+    const boardEl           = document.getElementById("board");
+    const movesEl           = document.getElementById("moves");
+    const timeEl            = document.getElementById("time");
+    const resetBtn          = document.getElementById("reset-btn");
+    const difficultySelect  = document.getElementById("difficulty");
+    const victoryMessageEl  = document.getElementById("victory-message");
+    const bestScoreTextEl   = document.getElementById("best-score-text");
+
+    let currentDifficulty = "medium";
+    let cards = [];
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let movesCount = 0;
+    let matchedPairs = 0;
+    let timerId = null;
+    let elapsedSeconds = 0;
+    let totalPairs = difficulties[currentDifficulty].pairs;
+
+    // ערבוב
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    // טיימר
+    function startTimer() {
+      stopTimer();
+      elapsedSeconds = 0;
+      timeEl.textContent = "0";
+      timerId = setInterval(() => {
+        elapsedSeconds++;
+        timeEl.textContent = elapsedSeconds.toString();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    // שיא ב-localStorage
+    function getBestKey() {
+      return `hanukkah_memory_best_${currentDifficulty}`;
+    }
+
+    function loadBestScore() {
+      try {
+        const raw = localStorage.getItem(getBestKey());
+        if (!raw) {
+          bestScoreTextEl.textContent = "—";
+          return;
+        }
+        const data = JSON.parse(raw);
+        bestScoreTextEl.textContent = `${data.moves} מהלכים, ${data.time}s`;
+      } catch {
+        bestScoreTextEl.textContent = "—";
+      }
+    }
+
+    function saveBestScoreIfNeeded() {
+      let current = { moves: movesCount, time: elapsedSeconds };
+      try {
+        const raw = localStorage.getItem(getBestKey());
+        if (!raw) {
+          localStorage.setItem(getBestKey(), JSON.stringify(current));
+          return { isNew: true };
+        }
+        const best = JSON.parse(raw);
+        const isBetter =
+          current.moves < best.moves ||
+          (current.moves === best.moves && current.time < best.time);
+
+        if (isBetter) {
+          localStorage.setItem(getBestKey(), JSON.stringify(current));
+          return { isNew: true };
+        }
+        return { isNew: false };
+      } catch {
+        localStorage.setItem(getBestKey(), JSON.stringify(current));
+        return { isNew: true };
+      }
+    }
+
+    // בניית המשחק
+    function initGame() {
+      boardEl.innerHTML    = "";
+      movesCount           = 0;
+      matchedPairs         = 0;
+      movesEl.textContent  = "0";
+      victoryMessageEl.textContent = "";
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+
+      const { pairs, cols } = difficulties[currentDifficulty];
+      totalPairs = pairs;
+      boardEl.style.setProperty("--cols", cols);
+
+      const iconsSlice = hanukkahIcons.slice(0, pairs);
+      cards = shuffle([...iconsSlice, ...iconsSlice]);
+
+      cards.forEach((icon, index) => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.icon = icon;
+        card.dataset.index = index;
+
+        const inner = document.createElement("div");
+        inner.classList.add("card-inner");
+
+        const backFace = document.createElement("div");
+        backFace.classList.add("card-face", "card-back");
+        backFace.textContent = "🕎";
+
+        const frontFace = document.createElement("div");
+        frontFace.classList.add("card-face", "card-front");
+        frontFace.textContent = icon;
+
+        inner.appendChild(backFace);
+        inner.appendChild(frontFace);
+        card.appendChild(inner);
+
+        card.addEventListener("click", onCardClick);
+
+        boardEl.appendChild(card);
+      });
+
+      startTimer();
+      loadBestScore();
+    }
+
+    // לוגיקת הקלפים
+    function onCardClick(e) {
+      const card = e.currentTarget;
+
+      if (
+        lockBoard ||
+        card.classList.contains("flipped") ||
+        card.classList.contains("matched")
+      ) {
+        return;
+      }
+
+      card.classList.add("flipped");
+
+      if (!firstCard) {
+        firstCard = card;
+        return;
+      }
+
+      secondCard = card;
+      lockBoard = true;
+      movesCount++;
+      movesEl.textContent = movesCount.toString();
+
+      checkForMatch();
+    }
+
+    function checkForMatch() {
+      const isMatch = firstCard.dataset.icon === secondCard.dataset.icon;
+
+      if (isMatch) {
+        handleMatch();
+      } else {
+        handleMismatch();
+      }
+    }
+
+    function handleMatch() {
+      firstCard.classList.add("matched");
+      secondCard.classList.add("matched");
+      matchedPairs++;
+
+      resetSelection();
+
+      if (matchedPairs === totalPairs) {
+        handleWin();
+      }
+    }
+
+    function handleMismatch() {
+      setTimeout(() => {
+        firstCard.classList.remove("flipped");
+        secondCard.classList.remove("flipped");
+        resetSelection();
+      }, 700);
+    }
+
+    function resetSelection() {
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    function handleWin() {
+      stopTimer();
+      const result = saveBestScoreIfNeeded();
+      loadBestScore();
+
+      const baseText =
+        `ניצחת! 🎉 מצאת את כל הזוגות ב־${movesCount} מהלכים וב־${elapsedSeconds} שניות.`;
+      const extra = result.isNew ? " שיא חדש! 🏆" : "";
+      victoryMessageEl.textContent = baseText + extra;
+    }
+
+    // אירועים
+    resetBtn.addEventListener("click", () => {
+      initGame();
+    });
+
+    difficultySelect.addEventListener("change", (e) => {
+      currentDifficulty = e.target.value;
+      initGame();
+    });
+
+    // התחלה
+    initGame();
+  </script>
+</body>
+</html>
